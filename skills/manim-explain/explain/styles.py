@@ -95,6 +95,7 @@ class Motion:
         copy: Run time of a copy flying into its target.
         dim: Run time of a dim or restore.
         change: [min, max] run time of a geometry change.
+        tween: [min, max] run time of a parametric motion (a gate, a flow, a wave).
         flash_peak: Peak opacity of a flash highlight.
         flash_pad_px: Padding of a flash highlight around its target.
     """
@@ -112,6 +113,7 @@ class Motion:
     copy: float
     dim: float
     change: tuple[float, float]
+    tween: tuple[float, float]
     flash_peak: float
     flash_pad_px: float
 
@@ -282,6 +284,7 @@ def load_style(name: str) -> Style:
             copy=float(mo["copy"]),
             dim=float(mo["dim"]),
             change=pair(mo["change"]),
+            tween=pair(mo["tween"]),
             flash_peak=float(mo["flash_peak"]),
             flash_pad_px=float(mo["flash_pad_px"]),
         ),

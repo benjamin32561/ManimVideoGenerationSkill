@@ -5,3 +5,4 @@ requests>=2.31
 pyyaml>=6
 pillow>=10
 numpy>=2
+skia-pathops>=0.8

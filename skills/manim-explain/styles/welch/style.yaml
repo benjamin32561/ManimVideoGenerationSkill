@@ -79,6 +79,7 @@ motion:
   copy: 1.4                 # labels re-park in about 1.4 s
   dim: 0.5
   change: [0.8, 3.0]        # long smooth moves do the layout
+  tween: [0.6, 6.0]         # choice: parametric motion runs across its whole phrase
   flash_peak: 0.3
   flash_pad_px: 10
 

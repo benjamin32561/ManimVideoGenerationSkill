@@ -81,6 +81,7 @@ motion:
   copy: 1.0
   dim: 0.5
   change: [0.6, 2.0]
+  tween: [0.6, 6.0]         # choice: parametric motion runs across its whole phrase
   flash_peak: 0.35
   flash_pad_px: 10
 

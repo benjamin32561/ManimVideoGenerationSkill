@@ -9,7 +9,7 @@ idea / course material
   → script     logic-first intuitive derivation in question → wall → revelation units under one central question
   → voice      OpenRouter TTS in the style's voice, Whisper word timings
   → plan       every object placed in pixels, every change bound to the phrase that describes it
-  → render     one beat per worker, in parallel on the CPU (manimgx), joined frame-exactly
+  → render     one beat per worker, in parallel on the CPU or idle GPUs (manimgx), joined frame-exactly
   → checks     lint (grammar + number-density guards), plan geometry at every frame, sync, frame review
   → MP4
 ```
@@ -46,7 +46,7 @@ anywhere.
 ## Requirements
 
 Linux. The default renderer is the CPU, through the lavapipe build bundled with manimgx, so
-a GPU is not required. `render.py --gpus` is the Linux NVIDIA path: it needs `nvidia-smi`,
+a GPU is not required. `render.py --gpus auto` is the Linux NVIDIA path, and faster: it needs `nvidia-smi`,
 `gcc`, and the Vulkan headers.
 
 | Need | Why |
@@ -95,6 +95,7 @@ skills/manim-explain/      the skill (this is what you install)
 ├── SKILL.md               entry point: hard rules and workflow
 ├── explain/               pipeline package: plan, timing, scene runtime, checks, rendering
 ├── scripts/               the pipeline steps
+├── library/               animated biology shapes, usable in every style
 ├── styles/3b1b, welch/    style packs: style.yaml, components.py, STYLE.md
 ├── references/            research, narrative grammar, plan format, voice, review, craft laws
 ├── vulkan/                GPU-selection layer, for rendering on named GPUs

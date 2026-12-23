@@ -57,6 +57,7 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
     "fade_out": ("targets",),
     "move": ("targets",),
     "change": ("targets", "to"),
+    "tween": ("targets", "to"),
     "recolor": ("targets", "color"),
     "dim": ("targets", "opacity"),
     "restore": ("targets",),
@@ -66,6 +67,63 @@ ACTION_FIELDS: dict[str, tuple[str, ...]] = {
 }
 GROW_FROM = ("center", "tail", "bottom", "top", "left", "right")
 COMPATIBLE_PAIR = {"recolor", "dim"}
+EASES = ("smooth", "linear", "in", "out", "there_and_back")
+
+
+def is_numeric(value: object) -> bool:
+    """Whether a field can be interpolated: a number, or a list of such values.
+
+    Args:
+        value: The field's value.
+
+    Returns:
+        True for numbers (not booleans) and non-empty nested lists of numbers.
+    """
+    if isinstance(value, (list, tuple)):
+        return bool(value) and all(is_numeric(v) for v in value)
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def same_shape(a: object, b: object) -> bool:
+    """Whether two numeric fields can be interpolated into each other.
+
+    Args:
+        a: A numeric field.
+        b: Another one.
+
+    Returns:
+        True when both are numbers, or lists of the same length and nesting.
+    """
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(same_shape(x, y) for x, y in zip(a, b, strict=True))
+    return is_numeric(a) and is_numeric(b) and not isinstance(a, (list, tuple)) and not isinstance(b, (list, tuple))
+
+
+def tween_problems(where: str, action: dict, layout: "Layout") -> list[str]:
+    """Check that a tween only moves numeric fields its objects already have.
+
+    Args:
+        where: Event and action, for the message.
+        action: The tween action.
+        layout: The layout plan.
+
+    Returns:
+        Problems found.
+    """
+    problems = []
+    if action.get("ease", "smooth") not in EASES:
+        problems.append(f"{where}: 'ease' must be one of {EASES}")
+    for oid in action.get("targets", []):
+        spec = layout.objects.get(oid)
+        if spec is None or spec["type"] in (*TEXT_TYPES, "box", "brace"):
+            problems.append(f"{where}: {oid} must be a shape or component id (not a group, text, box or brace)")
+            continue
+        for name, goal in (action.get("to") or {}).items():
+            if name not in spec:
+                problems.append(f"{where}: {oid} has no field {name!r}; write its starting value in the layout")
+            elif not same_shape(spec[name], goal):
+                problems.append(f"{where}: {oid}.{name} must be numeric, with the same shape as in the layout")
+    return problems
 
 
 @dataclass(frozen=True)
@@ -238,7 +296,8 @@ def validate_events(raw_events: list[dict], layout: Layout, style: Style) -> lis
 
     Lifecycle: a leaf enters once (entrance action, ``copy_to`` target or ``morph`` target)
     before anything else may act on it, and leaves through ``fade_out`` or as a ``morph``
-    source; it may re-enter after leaving. Within one event a leaf is animated by one action
+    source; it may re-enter after leaving. A ``tween`` may also bring a leaf on screen (a trace
+    that draws itself). Within one event a leaf is animated by one action
     only (a recolor followed by a dim is the one allowed pair), because two animations of
     the same object in one play fight over it.
 
@@ -274,6 +333,8 @@ def validate_events(raw_events: list[dict], layout: Layout, style: Style) -> lis
                 problems.append(f"{where}: unknown colour {action['color']!r}")
             if kind == "grow" and action.get("from", "center") not in GROW_FROM:
                 problems.append(f"{where}: 'from' must be one of {GROW_FROM}")
+            if kind == "tween":
+                problems += tween_problems(where, action, layout)
             if kind == "move" and ("to" in action) == ("along" in action):
                 problems.append(f"{where}: give exactly one of 'to' or 'along'")
             if kind == "move" and "along" in action and action["along"] not in layout.paths:
@@ -293,7 +354,7 @@ def validate_events(raw_events: list[dict], layout: Layout, style: Style) -> lis
                 entering = targets
                 problems += [f"{where}: {leaf} is already on screen" for leaf in entering if leaf in on_screen]
             else:
-                entering = []
+                entering = [leaf for leaf in targets if leaf not in on_screen] if kind == "tween" else []
             for leaf in targets + (sources if kind == "morph" else []):
                 if leaf in touched and {touched[leaf], kind} != COMPATIBLE_PAIR:
                     problems.append(f"{where}: {leaf} is already animated by {touched[leaf]} in this event")
@@ -377,6 +438,21 @@ def narration_digest(script: Script, voice: Voice) -> str:
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
 
 
+def library_files(layout: Path) -> list[Path]:
+    """The shape library modules a layout uses, so other modules can change freely.
+
+    Args:
+        layout: ``plan/layout.json``; it may not exist yet.
+
+    Returns:
+        The module files, sorted, with ``flow.py`` always first because others may build on it.
+    """
+    objects = json.loads(layout.read_text()).get("objects", {}) if layout.is_file() else {}
+    names = {str(spec.get("name", "")).split(":")[0] for spec in objects.values() if ":" in str(spec.get("name", ""))}
+    library = SKILL_ROOT / "library"
+    return [library / "flow.py", *(library / f"{n}.py" for n in sorted(names - {"custom", "flow"}))]
+
+
 def code_digest(video: Video, style: Style) -> str:
     """Hash what every frame depends on besides the plan itself.
 
@@ -385,10 +461,11 @@ def code_digest(video: Video, style: Style) -> str:
         style: Its style pack (``style.yaml`` and ``components.py``).
 
     Returns:
-        A hex SHA-256 over the skill's runtime code (``explain/*.py``), the manimgx version, the
+        A hex SHA-256 over the skill's runtime code (``explain/*.py``, the ``library`` modules its layout uses), the manimgx version, the
         style pack and the video's custom components.
     """
-    return digest_files(*sorted((SKILL_ROOT / "explain").glob("*.py")), style.dir / "style.yaml",
+    return digest_files(*sorted((SKILL_ROOT / "explain").glob("*.py")),
+                        *library_files(video.layout), style.dir / "style.yaml",
                         style.dir / "components.py", video.custom, extra=version("manimgx"))
 
 

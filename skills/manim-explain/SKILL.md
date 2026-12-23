@@ -101,8 +101,8 @@ demos/<series>/<slug>/script.yaml     the narrated script  (assets/script_templa
    `python scripts/plan_check.py demos/<series>/<slug>`: fix errors in the plan and re-run
    until clean.
 5. **Render.** `python scripts/render.py demos/<series>/<slug>` renders beats in parallel on
-   the CPU and writes `out/video.mp4`. It never touches a GPU unless you name one
-   (`--gpus 3`), and only when the user allows it.
+   the CPU and writes `out/video.mp4`. If the user allows GPUs, add `--gpus auto` (up to 4
+   idle ones) or name them (`--gpus 3`): faster, and it frees most of the CPU cores.
 6. **Check.** `python scripts/check_render.py demos/<series>/<slug>` checks sync to the
    voice, and writes review frames and contact sheets to `out/review/`.
 7. **Review.** Read every sheet, and the full frames for anything unclear
@@ -144,6 +144,7 @@ output_videos/<series>/<slug>.mp4   the delivered video
 | `references/research.md` | first: researching a topic or course material, writing `SOURCE_NOTES.md`, aligning with the user |
 | `references/narrative.md` | writing or fixing a script |
 | `references/plan.md` | writing the layout plan and events |
+| `references/library.md` | the plan needs biology shapes (membranes, channels, neurons, DNA, organelles) |
 | `references/voice.md` | voicing; writing anchors |
 | `references/review.md` | rendering, checking, reviewing, delivering |
 | `references/craft-laws.md` | always: laws for every style |
@@ -157,6 +158,10 @@ output_videos/<series>/<slug>.mp4   the delivered video
 | `scripts/lint_script.py` | narrative grammar N1–N15, narration & number-density rules, speaker profile → `out/lint.json` |
 | `scripts/voice.py` | TTS (style voice) + Whisper word times, dropped-speech check → `audio/` |
 | `scripts/plan_check.py` | resolve anchors, validate the plan, geometry at every frame, `manimgx inspect` → `out/plan_check.json` |
-| `scripts/render.py` | parallel per-beat render on the CPU (changed beats only), frame-exact join, narration mux → `out/video.mp4` |
+| `scripts/render.py` | parallel per-beat render on the CPU or on idle GPUs (changed beats only), frame-exact join, narration mux → `out/video.mp4` |
 | `scripts/check_render.py` | frame count, sync to the voice, review frames and sheets → `out/render_check.json` |
 | `scripts/review.py` | `record` the frame review; `deliver` the reviewed video |
+| `scripts/gallery.py` | preview components, and their motion, as one sheet without a video |
+| `scripts/relisten.py` | recover words Whisper dropped, without voicing again |
+| `scripts/revoice_ends.py` | give a voiced video a new opening and ending, keeping the middle's audio |
+| `scripts/cover_start.py` | hide the black frames a delivered video opens on |

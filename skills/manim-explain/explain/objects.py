@@ -15,11 +15,13 @@ from types import ModuleType
 import manimgx as m
 import numpy as np
 
+from explain.paths import SKILL_ROOT
 from explain.plan import Layout
 from explain.styles import Style, import_file
 
 FRAME_HEIGHT_UNITS = 8.0
 ANCHOR_EDGES = {"center": m.ORIGIN, "left": m.LEFT, "right": m.RIGHT}
+LIBRARY_DIR = SKILL_ROOT / "library"
 BRACE_SIDES = {"down": m.DOWN, "up": m.UP, "left": m.LEFT, "right": m.RIGHT}
 
 
@@ -291,6 +293,22 @@ def text_font_size(family: str, font_dir: str, em_units: float) -> float:
     return 48 * cap_per_em * em_units / cap_at_48
 
 
+@cache
+def library_module(name: str) -> ModuleType:
+    """Import one module of the shared shape library.
+
+    Args:
+        name: The module's name, e.g. ``neuron``.
+
+    Returns:
+        The module; its public functions are components any style can use.
+
+    Raises:
+        FileNotFoundError: If the library has no such module.
+    """
+    return import_file(LIBRARY_DIR / f"{name}.py", f"explain_library_{name}")
+
+
 class Builder:
     """Builds the mobject of every layout object, and rebuilds them for ``change``.
 
@@ -401,7 +419,8 @@ class Builder:
         return mob
 
     def component(self, spec: dict) -> m.Mobject:
-        """Build a ``component`` object: a style component, or ``custom:<name>`` from custom.py.
+        """Build a ``component``: a style component, ``custom:<name>`` from custom.py, or
+        ``<module>:<name>`` from the shared shape library (``library/<module>.py``).
 
         A component is a function ``(spec, kit) -> Mobject`` that places itself.
 
@@ -418,6 +437,9 @@ class Builder:
         module = self.style_components
         if name.startswith("custom:"):
             module, name = self.custom_components, name.removeprefix("custom:")
+        elif ":" in name:
+            library, name = name.split(":", 1)
+            module = library_module(library)
         func = getattr(module, name, None) if module is not None else None
         if func is None or name.startswith("_"):
             raise ValueError(f"Unknown component {spec['name']!r}")

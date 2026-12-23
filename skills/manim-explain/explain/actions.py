@@ -14,6 +14,8 @@ Actions, by name:
     fade_out  objects fade out (exits are shorter than entrances)
     move      objects move to a point (``to``) or along a named path (``along``)
     change    an object takes new layout fields (``to``): bar heights, edges, arrow fraction...
+    tween     an object is rebuilt at every frame while numeric fields run to new values, so
+              the motion follows its true geometry (a gate swings, ions stream, a fork opens)
     recolor   objects take a palette colour
     dim       objects drop to ``opacity`` × their own opacity; a dim never brightens
     restore   dimmed objects return to their own opacity
@@ -37,6 +39,24 @@ from explain.styles import Style
 
 MIN_GROW_S = 0.3
 WRITE_GROUP_LAG = 0.15
+EASE = {"smooth": m.smooth, "linear": m.linear, "in": m.ease_in_quad,
+        "out": m.ease_out_quad, "there_and_back": m.there_and_back}
+
+
+def blend(a: object, b: object, t: float) -> object:
+    """Interpolate a numeric layout field.
+
+    Args:
+        a: The value at ``t = 0``: a number, or a nested list of numbers.
+        b: The value at ``t = 1``, in the same shape.
+        t: Progress.
+
+    Returns:
+        The value in between, in the same shape.
+    """
+    if isinstance(a, (list, tuple)):
+        return [blend(x, y, t) for x, y in zip(a, b, strict=True)]
+    return a + (b - a) * t
 
 
 def clamp(value: float, low: float, high: float) -> float:
@@ -377,6 +397,54 @@ class Director:
                 self.dress(part, leaf, self.levels.get(leaf, 1.0))
             anims.append(m.Transform(self.reg[oid], goal, run_time=rt))
         return anims
+
+    def do_tween(self, a: dict, span: float, limit: float) -> list[m.Animation]:
+        """``tween``: rebuild each target at every frame while its numeric fields run to ``to``.
+
+        The motion follows the object's own geometry instead of a straight-line morph. The
+        object keeps its displacement, recolour and dim level. ``there_and_back`` ends where
+        it began; every other ease leaves the object at the new values.
+
+        Args:
+            a: The action (``targets`` object ids, ``to`` numeric fields; optional ``ease``,
+                ``lag`` and ``seconds``, a run time that replaces the phrase's length).
+            span: Phrase length (s).
+            limit: Seconds available.
+
+        Returns:
+            One animation per target.
+        """
+        lag = float(a.get("lag", 0.0))
+        total = min(float(a["seconds"]), limit) if "seconds" in a else self.run_time(span, self.motion.tween, limit)
+        each = max(total - lag * (len(a["targets"]) - 1), MIN_GROW_S)
+        ease = a.get("ease", "smooth")
+        anims = []
+        for oid in a["targets"]:
+            start = self.specs[oid]
+            goal = {**start, **a["to"]}
+            offset, level = self.offsets.get(oid, np.zeros(3)), self.levels.get(oid, 1.0)
+
+            def pose(mob: m.Mobject, t: float, oid: str = oid, start: dict = start, goal: dict = goal,
+                     offset: np.ndarray = offset, level: float = level) -> None:
+                """Redraw the object with its fields a share ``t`` of the way.
+
+                Args:
+                    mob: The object on screen.
+                    t: Eased progress.
+                    oid: Object id.
+                    start: Its fields at the start.
+                    goal: Its fields at the end.
+                    offset: Its displacement from earlier moves.
+                    level: Its dim level.
+                """
+                now = {**start, **{f: blend(start[f], goal[f], t) for f in a["to"]}}
+                mob.become(self.dress(self.builder.build(now, self.reg).shift(offset), oid, level))
+
+            if ease != "there_and_back":
+                self.specs[oid] = goal
+                self.pristine[oid] = self.builder.build(goal, self.reg).shift(offset)
+            anims.append(m.UpdateFromAlphaFunc(self.reg[oid], pose, run_time=each, rate_func=EASE[ease]))
+        return self.staggered(anims, lag, each)
 
     def do_recolor(self, a: dict, span: float, limit: float) -> list[m.Animation]:
         """``recolor``: fill and stroke take a palette colour, kept through later dims and changes.

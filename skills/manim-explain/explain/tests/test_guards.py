@@ -17,19 +17,39 @@ from itertools import pairwise
 import numpy as np
 import pytest
 import yaml
+from render import plan_jobs
+from review import deliver
 
+from explain.actions import blend
 from explain.device import NO_DRIVER, Device, device_env
-from explain.narrative import count_exact_specs, count_number_mentions, number_problems, wording_problems
-from explain.paths import Video
-from explain.plan import Event, Layout, Timeline, narration_digest, plan_digest
+from explain.narrative import (
+    count_exact_specs,
+    count_number_mentions,
+    number_problems,
+    wording_problems,
+)
+from explain.paths import SKILL_ROOT, Video
+from explain.plan import (
+    Event,
+    Layout,
+    Timeline,
+    narration_digest,
+    plan_digest,
+    validate_events,
+)
 from explain.probe import Sample, load_samples, save_samples
 from explain.report import digest_files, require_passed, write_report
 from explain.script import Script, ScriptBeat
 from explain.styles import Voice, load_style
-from explain.timing import Beat, Transcript, Word, locate_beats, resolve_anchor, unheard_phrases
+from explain.timing import (
+    Beat,
+    Transcript,
+    Word,
+    locate_beats,
+    resolve_anchor,
+    unheard_phrases,
+)
 from explain.windows import Ledger, beat_digest
-from render import plan_jobs
-from review import deliver
 
 
 def transcript(text: str, gap_after: dict[int, float] | None = None) -> Transcript:
@@ -214,6 +234,17 @@ def test_cpu_device_hides_every_gpu() -> None:
     assert not {"VK_INSTANCE_LAYERS", "EXPLAIN_VK_PCI_BUS", "CUDA_VISIBLE_DEVICES"} & set(env)
 
 
+def test_gpu_engine_is_the_installed_one_with_one_line_corrected() -> None:
+    """GPU workers import a copy that differs from the installed engine only in the shader's threshold."""
+    import gpu_engine
+    import manimgx
+
+    patched = (gpu_engine.patched_engine() / "manimgx" / gpu_engine.ENGINE).read_bytes()
+    stock = (Path(manimgx.__file__).parent / gpu_engine.ENGINE).read_bytes()
+    assert patched.count(gpu_engine.CORRECTED) == 1
+    assert patched.replace(gpu_engine.CORRECTED, gpu_engine.SHADER_LINE) == stock
+
+
 def test_number_counting_skips_years_and_bare_one() -> None:
     """Calendar years, pronoun 'one', model names and 'base-two' do not inflate counts; fractions do."""
     text = ("In 1995 and 2022, GPT-2 used a base-two log, while one crystal had minus seventy "
@@ -261,3 +292,33 @@ def test_number_problems_flag_spec_dumps_and_pass_intuitive_scripts() -> None:
     assert {"number_density", "number_dump"} <= kinds3
 
 
+
+
+def test_blend_keeps_the_shape_of_nested_fields() -> None:
+    """A tween interpolates numbers and nested lists element by element."""
+    assert blend(0, 2, 0.5) == 1
+    assert blend([[0, 0], [10, 20]], [[2, 4], [10, 0]], 0.5) == [[1, 2], [10, 10]]
+
+
+def test_tween_only_moves_numeric_fields_the_layout_has() -> None:
+    """A tween of a missing, textual or differently shaped field is refused; a valid one may enter."""
+    gate = {"type": "component", "name": "membrane:channel", "open": 0, "kind": "leak", "points": [[0, 0], [1, 1]]}
+    layout = Layout({"gate": gate}, {}, {}, {})
+    style = load_style("3b1b")
+
+    def problems(to: dict) -> list[str]:
+        """Validate one event that tweens the gate.
+
+        Args:
+            to: The tween's goal fields.
+
+        Returns:
+            The problems found.
+        """
+        action = {"action": "tween", "targets": ["gate"], "to": to}
+        return validate_events([{"id": "e", "anchor": "a", "do": [action]}], layout, style)
+
+    assert problems({"open": 1}) == []
+    assert "no field" in problems({"opne": 1})[0]
+    assert "numeric" in problems({"kind": 1})[0]
+    assert "numeric" in problems({"points": [[0, 0]]})[0]

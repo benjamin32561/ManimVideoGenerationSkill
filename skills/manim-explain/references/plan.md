@@ -36,7 +36,7 @@ Every object takes `z` (draw order; higher on top). Colours are palette tokens f
 | `symbol` | `glyph` (`+` \| `−` \| `×` \| `=`), `x`, `y`, `size`, `color`; `stroke_width` | a sign drawn as strokes (charges, operators on their own); `size` is its width in px |
 | `box` | `around`, `padding`, `stroke`, `stroke_width`; `corner_radius` | An outline around another object, built after it. |
 | `brace` | `around`, `side` (`down` \| `up` \| `left` \| `right`), `color` | |
-| `component` | `name` + the component's fields | A style component (see the style's `STYLE.md`) or `custom:<name>` from the video's `custom.py`. Mark `text_like: true` if it is mostly text. |
+| `component` | `name` + the component's fields | A style component (see the style's `STYLE.md`) or `<module>:<name>` from the shared shape library (`references/library.md`), or `custom:<name>` from the video's `custom.py`. Mark `text_like: true` if it is mostly text. |
 
 **Placement rules:**
 
@@ -84,6 +84,7 @@ events:
 | `fade_out` | `targets` | short exit |
 | `move` | `targets` + `to: [x, y]` or `along: <path>`; `lag`, `arc` | move to a point (the targets' joint centre) or along waypoints |
 | `change` | `targets`, `to: {field: value}` | the object takes new layout fields (bar edges, arrow `fraction`, points, text...); it keeps its dim level and recolour |
+| `tween` | `targets` (object ids), `to: {field: number}`; `ease` (`smooth` \| `linear` \| `in` \| `out` \| `there_and_back`), `seconds`, `lag` | the object is redrawn at every frame while numeric fields run to new values, so motion follows its real geometry: a gate swings, ions stream, a fork opens. The fields must be written in the layout. May also bring the object on screen. |
 | `recolor` | `targets`, `color` | take a palette colour (kept through later dims and changes) |
 | `dim` | `targets`, `opacity` | opacity × own; a dim never brightens |
 | `restore` | `targets` | back to own opacity |
@@ -95,6 +96,8 @@ Every action also takes `delay` (seconds after the event start).
 
 **Before you write an event:**
 
+- **Shapes that move use `tween`, not `change`,** whenever a straight-line morph would bend or
+  shrink them. Preview any component and its motion with `scripts/gallery.py` before planning.
 - A target must enter (`draw`, `write`, `grow`, `fade_in`, `copy_to` or `morph` target)
   before anything else acts on it. It leaves by `fade_out` or as a `morph` source.
 - **Route flights.** A copy flying straight across other labels is a defect: give it an `arc`

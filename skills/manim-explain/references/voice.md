@@ -14,8 +14,9 @@
    at each seam.
 3. Transcribes each request's audio on its own with Whisper (word timestamps). On a long
    file, Whisper drops whole stretches. It then refuses to finish if six or more consecutive
-   script words are missing from the transcript, and quotes them. Listen to that spot: if the
-   speech is there, run it again; if the voice skipped it, reword.
+   script words are missing from the transcript, and quotes them. Run `scripts/relisten.py` first:
+   it re-transcribes only those seconds and costs almost nothing. If the words are still missing,
+   the voice skipped them: run `voice.py` again, or reword.
 
 It writes `audio/narration.wav`, `audio/narration.mp3`, `audio/words.json` and
 `audio/voice.json`. `voice.json` ties the audio to the exact spoken words and the style's

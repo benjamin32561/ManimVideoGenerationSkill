@@ -7,12 +7,13 @@ again. New clips must come back with the digest the plan check predicted. The cl
 checked frame-exactly, joined without re-encoding, and the narration is added. Writes
 ``out/video.mp4`` and ``out/render.json``.
 
-Workers draw on the CPU unless GPUs are named (``explain.device``).
+Workers draw on the CPU unless GPUs are named (``explain.device``). GPU workers use a corrected
+copy of the engine (``gpu_engine.py``).
 
 Options:
     --workers N    concurrent workers (default 8)
     --threads T    CPU cores per worker (default 8)
-    --gpus 2,3     draw on these GPUs instead, one worker per GPU at a time
+    --gpus 2,3     draw on these GPUs instead (auto: up to 4 idle ones), --per-gpu 2 workers on each
 """
 
 import sys
@@ -26,6 +27,8 @@ import subprocess
 import time
 from dataclasses import dataclass
 
+from gpu_engine import idle_gpus, patched_engine
+
 from explain.device import Device, device_env, named_gpus
 from explain.media import frame_count, join_with_audio
 from explain.paths import SKILL_ROOT, Video
@@ -35,6 +38,7 @@ from explain.styles import load_style
 from explain.windows import beat_digest
 
 DEFAULT_WORKERS = 8
+DEFAULT_GPUS = 4
 
 
 @dataclass
@@ -99,11 +103,11 @@ def start(job: Job, video: Video, device: Device) -> None:
     for stale in (job.clip, done):
         stale.unlink(missing_ok=True)
     env = device_env(device)
-    env["PYTHONPATH"] = str(SKILL_ROOT)
+    env["PYTHONPATH"] = f"{patched_engine()}:{SKILL_ROOT}" if device.gpu else str(SKILL_ROOT)
     job.device = device
     job.log = job.clip.with_suffix(".log")
     job.process = subprocess.Popen(
-        [sys.executable, "-m", "explain.worker", str(video.dir), str(job.first), str(job.stop), str(job.clip)],
+        [sys.executable, str(Path(__file__).with_name("skip_motion.py")), str(video.dir), str(job.first), str(job.stop), str(job.clip)],
         env=env, stdout=job.log.open("w"), stderr=subprocess.STDOUT)
 
 
@@ -137,19 +141,24 @@ def finished(job: Job) -> dict:
     return record
 
 
-def devices(gpus: str | None, workers: int, threads: int) -> list[Device]:
+def devices(gpus: str | None, per_gpu: int, workers: int, threads: int) -> list[Device]:
     """The devices workers draw on, one per concurrent worker slot.
 
     Args:
-        gpus: Comma-separated GPU indices, or None for the CPU.
+        gpus: Comma-separated GPU indices, ``auto`` or ``auto:N`` for up to N idle ones, or None for the CPU.
+        per_gpu: Concurrent workers on each GPU.
         workers: Concurrent workers on the CPU.
         threads: CPU cores per worker.
 
     Returns:
-        One device per slot: each named GPU once, or ``workers`` CPU slots.
+        One device per slot: each GPU ``per_gpu`` times, or ``workers`` CPU slots.
     """
     if gpus:
-        return [Device(gpu=g) for g in named_gpus([int(i) for i in gpus.split(",")])]
+        if gpus.startswith("auto"):
+            indices = idle_gpus(int(gpus.partition(":")[2] or DEFAULT_GPUS))
+        else:
+            indices = [int(i) for i in gpus.split(",")]
+        return [Device(gpu=g) for g in named_gpus(indices)] * per_gpu
     return [Device(threads=threads)] * workers
 
 
@@ -163,7 +172,8 @@ def main() -> None:
     parser.add_argument("video", help="demos/<series>/<slug>")
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     parser.add_argument("--threads", type=int, default=Device().threads)
-    parser.add_argument("--gpus", help="comma-separated GPU indices (default: the CPU)")
+    parser.add_argument("--gpus", help="comma-separated GPU indices, or auto[:N] for idle ones (default: the CPU)")
+    parser.add_argument("--per-gpu", type=int, default=2, help="workers per GPU")
     args = parser.parse_args()
     video = Video.at(args.video)
     style = load_style(video.style_name)
@@ -181,7 +191,7 @@ def main() -> None:
     began = time.monotonic()
     records = {j.beat: json.loads(Path(f"{j.clip}.done.json").read_text()) for j in jobs if reusable(j)}
     pending = [j for j in jobs if j.beat not in records]
-    free, running = devices(args.gpus, args.workers, args.threads), []
+    free, running = devices(args.gpus, args.per_gpu, args.workers, args.threads), []
     where = ", ".join(sorted({d.label for d in free}))
     while pending or running:
         while pending and free:

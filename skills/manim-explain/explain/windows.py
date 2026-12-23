@@ -19,7 +19,7 @@ import json
 
 from explain.plan import Event, Layout
 
-PASSING = ("delay", "lag", "arc", "shift", "from")
+PASSING = ("delay", "lag", "arc", "shift", "from", "seconds")
 FLEETING = ("flash",)
 EDGE_FRAMES = 1
 

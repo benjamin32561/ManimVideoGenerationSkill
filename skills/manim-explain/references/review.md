@@ -7,8 +7,12 @@ current plan.
 
 - Each beat's clip is a frame range of the same scene, rendered by its own worker.
 - **Workers draw on the CPU** (manimgx's bundled lavapipe): `--workers 8` at a time with
-  `--threads 8` cores each by default. The GPUs belong to other people's jobs. Name GPUs
-  (`--gpus 2,3`) only when the user says you may.
+  `--threads 8` cores each by default. On a shared machine, lower both. GPUs may belong to
+  other people's jobs, so use them only when the user says you may: `--gpus auto` takes up to 4
+  idle ones (`auto:6` for 6), `--gpus 2,3` names them, two workers on each (`--per-gpu`).
+- GPU workers draw with a corrected copy of manimgx (`scripts/gpu_engine.py`). The stock
+  engine leaves comb-shaped teeth along level lines on NVIDIA cards. With another manimgx
+  version the script may refuse: compare a beat's GPU and CPU frames, then update it.
 - A worker checks where it landed: a CPU worker that finds a GPU, or a GPU worker that finds
   the CPU, fails.
 - **Only changed beats are rendered.** Each beat has a digest of everything its frames depend
@@ -66,6 +70,9 @@ python scripts/review.py deliver demos/<series>/<slug>
   file.
 - `deliver` copies it to `output_videos/<series>/<slug>.mp4`, and refuses if the plan or the
   video changed after the review.
+- In a series whose episodes hand over on a shared frame, run
+  `python scripts/cover_start.py <delivered.mp4> <out.mp4>` on each delivered file: every video
+  opens on a few black frames, which would blink at the join.
 
 ## Optional checkpoint (decision 13)
 
