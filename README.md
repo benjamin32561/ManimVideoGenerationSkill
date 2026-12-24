@@ -23,7 +23,7 @@ redo only the stretches of the video the fix changed.
 | | 3Blue1Brown (`3b1b`) | Welch Labs (`welch`) |
 |---|---|---|
 | Narrative | 2.5–4 turns per 10 min; effortless toy numbers; geometric/logical derivation; ends on a principle or puzzle | 1.2–2.5 turns per 10 min; mechanism first + real numbers where they prove a wall or payoff; causal chain; ends on open questions |
-| Voice | conversational, 170–205 wpm | measured documentary "we", 150–185 wpm |
+| Voice | conversational, 155–205 wpm | measured documentary "we", 150–185 wpm |
 | Look | black, ManimGL colours, CMU Serif, labels next to their objects | black, tan / brown / yellow, Source Sans 3 caps labels in fixed slots |
 | Motion | write-ons, term-by-term equations, holds while explaining | letter-by-letter caps labels, long smooth moves, dim the rest |
 

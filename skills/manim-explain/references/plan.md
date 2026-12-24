@@ -88,7 +88,7 @@ events:
 | `recolor` | `targets`, `color` | take a palette colour (kept through later dims and changes) |
 | `dim` | `targets`, `opacity` | opacity × own; a dim never brightens |
 | `restore` | `targets` | back to own opacity |
-| `flash` | `targets`, `color` | soft highlight behind, up and down (banned in Welch) |
+| `flash` | `targets`, `color` | soft light behind, up and down: a pill behind words, a halo along a drawing's outline (banned in Welch). Dense drawings, soft glows and drawings with thin threads turn into a blob: `tween` their own fields instead |
 | `copy_to` | `source`, `target`; `arc` | a copy flies into the target: glyph by glyph when the content matches, a cross-fade otherwise |
 | `morph` | `source`, `target` | the source becomes the target in place; matching parts move |
 

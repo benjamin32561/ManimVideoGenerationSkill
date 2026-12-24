@@ -5,17 +5,17 @@ title: 3Blue1Brown
 voice:
   model: google/gemini-3.8-flash-tts
   voice: Charon
-  instructions: >-
-    Narrate as a calm, intelligent science explainer in the style of 3Blue1Brown: a thoughtful
-    teacher talking one-on-one, conversational rather than announcer-like, at a brisk, flowing
-    pace of about 180 words per minute, with short natural pauses only at sentence ends and light
-    emphasis on key terms.
+  instructions: >-       # tuned 2026-12-24: the old wording asked for 180 wpm and got 195-220
+    Narrate as a calm, thoughtful teacher thinking aloud with one friend, in the style of
+    3Blue1Brown: warm, curious, never announcer-like. Speak at a relaxed, unhurried pace, a little
+    slower than normal conversation, about 175 words per minute. Pause for a beat at the end of
+    every sentence, and slightly longer before a question or a surprising line.
   sample_rate: 24000
   max_chars: 4500          # choice: longer scripts are voiced in unit-sized requests
 
 speaker:                   # [min, max]; the lint warns outside these (3b1b V1-V8)
-  wpm: [170, 205]
-  long_pauses_per_min: [0.3, 2.0]   # silences of 1 s or more
+  wpm: [155, 205]
+  long_pauses_per_min: [0.3, 4.0]   # silences of 1 s or more
   sentence_words_mean: [18, 32]
   questions_per_min: [0.0, 1.8]     # 3b1b V1-V8 ran 0-0.75; widened to allow guiding "why / what if" derivation questions
   you_per_1k: [15, 32]

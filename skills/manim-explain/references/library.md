@@ -1,6 +1,6 @@
 # Shape library
 
-Animated biology shapes, usable in every style as `component` objects named `<module>:<name>`.
+Animated shapes (biology; people, a garden and philosophical devices), usable in every style as `component` objects named `<module>:<name>`.
 Preview them with `scripts/gallery.py`; move them with the `tween` action.
 
 # flow
@@ -661,7 +661,7 @@ Tween: `glow` or `cord_glow` 0→1.
 
 # molecule: DNA, RNA, proteins and their machines
 
-`library/molecule.py`. Pixels, y down, palette tokens. Sheets: `/tmp/opencode/lib-molecule/final_*.png`.
+`library/molecule.py`. Pixels, y down, palette tokens.
 
 - **Write out the fields you will tween** (`tween` needs a start value) and leave out the ones you will not.
   A component gets an invisible frame that covers the full motion of every moving field in its spec, so its box
@@ -1124,3 +1124,838 @@ use it for "our neuron", so it looks the same in every episode.
 | foot | 1 | opacity of the foot |
 
 `library_module("story").points(spec)` gives `soma`, `axon_start`, `terminal`, `toe` and dendrite `tips`.
+
+# mind
+
+The recurring cast of "Four Seconds". Canvas px, y down. A tween can only move a field written in the object, so write its start value.
+
+## mind:garden
+
+The scene of the four seconds: Dana on the left, the machine on the right, the rose between them.
+
+Everything stands at fixed places, so every episode opens and closes on the same picture.
+`t` runs Dana's four seconds: 0-1 she walks in and sees the rose, 1-2 she wants it (leans, her
+hand lifts), 2-3 she reaches, 3-4 the thorn, "ow", hand pulled back. `t_machine` runs the same
+for the machine, which does not walk. At rest (0) the machine looks toward us.
+
+| field | meaning |
+|---|---|
+| t | 0-4, Dana's seconds, default 0. |
+| t_machine | 0-4, the machine's seconds, default 0. |
+| dana, machine, bush | 0-1, opacity of each (`bush` includes the rose), default 1. |
+| glow | 0-1, brightness of the yellow glow, the mind; default 0. |
+| glow_apart | 0-1, from inside her head to beside her body, default 0. |
+| sway | -1 to 1, wind in the bush; a hand that is reaching follows the rose. Default 0. |
+| tint | 0-1, the roses from grey to red, default 1. |
+| open | 0-1, how open the rose is, default 0.75. |
+| plastic | 0-1, the rose is plastic, default 0. |
+| lamp | 0-1, the machine's lamp, default 1. |
+| speech | 0-1, opacity of the "ow" marks, default 1. |
+| cx, cy, scale | Centre and size, default 960, 540, 1 (the full frame). |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:garden", "t": 0, "t_machine": 0, "glow": 0, "glow_apart": 0, "sway": 0}
+```
+
+Tweens: Four seconds: `t` 0→4, `ease: linear`, `seconds` 6 or more; or one tween per phrase: →1 sees, →2 wants, →3 touches the thorn, →4 hurt. Then the machine: `t_machine` 0→4. Closing picture: both at 0. End of ep01: `t` 2.5, `machine` 0 or 1, tween `glow` 0→1 and `glow_apart` 0→1. Ep03: `t` and `t_machine` 4, tween `bush` 1→0. Ep10/11: `t` 2.95, tween `sway` -0.8→0.8; her hand follows. Four small frames: `scale` 0.24, `cx`, `cy`.
+
+## mind:dana
+
+Dana, the woman of the series: a bun, a plain dress, one calm outline.
+
+She faces the rose in side view and can turn her head toward us. For a close-up of the head and
+shoulders set `view` to `bust`.
+
+| field | meaning |
+|---|---|
+| x, y | The ground under her feet (px); in a `bust`, the centre of her head. |
+| h | Her height (px), default 640; in a `bust`, chin to crown. |
+| view | `full` (default) or `bust` (cut below the chest; the arm shows only while it acts). |
+| facing | `right` (default) or `left`. |
+| walk | Step phase in cycles, default 0; she covers 0.307 `h` per cycle. |
+| stride | 0-1, standing to full steps, default 0. |
+| turn | 0-1, head from side view to three-quarter toward us, default 0. |
+| nod | Head tilt in degrees, down positive, default 0. |
+| gaze | `[across, down]`, each -1 to 1, default `[0, 0]`. |
+| lean | Body lean in degrees, forward positive, default 0. |
+| target | `[x, y]` the fingertip goes to (px). |
+| reach | 0-1, arm from hanging to the target, default 0. |
+| withdraw | 0-1, arm pulled back to the chest, finger up, default 0. |
+| prick | 0-1, red flash at the fingertip, default 0. |
+| wince | 0-1, calm to wincing, default 0. |
+| history | 0-1, a trail of her earlier selves behind her, default 0. |
+| history_length | Length of the trail in heights, default 0.9. |
+| color | Palette token of the outline; the fills are dark tints of it. Default `grey_light`. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:dana", "x": 500, "y": 980, "h": 800, "walk": 0, "stride": 0, "turn": 1, "reach": 0, "withdraw": 0, "prick": 0, "wince": 0, "target": [780, 500]}
+```
+
+Tweens: Walk: tween `x` and `walk` together with `ease: linear`; feet stay planted when `walk` grows by dx / (0.307 h); then `stride` 1→0. Notice something: `turn` 1→0, `nod` 0→8. Hurt: `reach` 0→1, then `prick` and `wince` 0→1 in 0.3 s, then `withdraw` 0→1. Swampman: two Danas with the same fields, tween `history` 0→1 on one. Close-up: `"view": "bust", "x": 960, "y": 480, "h": 520`. The arm is about 0.43 h long; a target farther off is pointed at, not touched.
+
+## mind:machine
+
+The machine: a post on a heavy foot, a jointed arm, a sensor housing that turns, one teal lamp.
+
+It is as tall as Dana and its shoulder, reach and fingertip are hers, so the same `target`,
+`reach` and `withdraw` give the same gesture. It has no face and never shows a feeling.
+
+| field | meaning |
+|---|---|
+| x, y | The ground under it (px). |
+| h | Its height (px), default 640. |
+| facing | `right` (default) or `left`. |
+| turn | 0-1, sensor from straight ahead to toward us, default 0. |
+| nod | Sensor tilt in degrees, down positive, default 0. |
+| lean | Tilt of the upper body in degrees, default 0. |
+| target, reach, withdraw | The arm, as in `dana`. |
+| prick | 0-1, a pale contact flash at the fingertip, default 0. |
+| prick_color | Its palette token, default `white`. |
+| lamp | 0-1, brightness of the lamp, default 1 (0 is switched off). |
+| color, lamp_color | Palette tokens, default `grey_light` and `teal`. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:machine", "x": 1420, "y": 980, "h": 800, "facing": "left", "turn": 1, "reach": 0, "withdraw": 0, "prick": 0, "lamp": 1, "target": [1140, 500]}
+```
+
+Tweens: Same as Dana, without `walk`, `wince` and `history`. Turn to something: `turn` 1→0. Switch off: `lamp` 1→0, `nod` 0→12.
+
+## mind:rose
+
+One rose: layered petals, a stem with leaves, and thorns you can see.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the bloom when it is not swaying (px). |
+| r | Radius of the open bloom (px), default 90. |
+| open | 0-1, bud to full bloom, default 0.7. |
+| view | 0-1, seen from the side to looking down into it, default 0.25. |
+| spin | Turn about the stem in degrees, default 0. |
+| nod | Lean of the bloom in degrees, right positive, default 0. |
+| tint | 0-1, grey to red, default 1. |
+| color | Palette token of the full tint, default `red`. |
+| sway | -1 to 1, bends the stem to the side, default 0; the root stays put. |
+| stem | Stem length (px), default 5 `r`; 0 for the bloom alone. |
+| bend | How far aside the root stands, as a share of `stem`, default 0.12. |
+| leaves | Number of leaves, 0 to 4, default 2. |
+| thorn | 0-1, size of the thorns, default 1. |
+| thorn_side | `left` (default), `right` or `both` for the main thorn. |
+| thorn_at | Its place, as a share of the stem from the bloom, default 0.17. |
+| cover | 0-1, a big leaf slides in front of the bloom, default 0. |
+| plastic | 0-1, mould seams, a hard shine and a price tag, default 0. |
+| seed | Which rose this is, default 1. |
+| detail | Layers of petals, 2 to 4; default 4, or 3 when `r` is under 40. |
+| leaf_color, thorn_color | Palette tokens, default a grey green and `grey_light`. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:rose", "x": 960, "y": 360, "r": 180, "stem": 620, "open": 0.7, "view": 0.25, "tint": 1, "sway": 0, "plastic": 0}
+```
+
+Tweens: Bloom: `open` 0→1. Turn to look inside: `view` 0.1→0.9. Seen red: `tint` 0→1. It is plastic: `spin` 0→40 with `plastic` 0→1. Ten roses: ten seeds with different `open`, `view`, `nod` (80 is sideways) and one with `cover` 1. Do not tween `seed`, `leaves` or `detail`.
+
+## mind:bush
+
+A rose bush: a mound of leaves with a few smaller roses in it.
+
+| field | meaning |
+|---|---|
+| x, y | The ground under its middle (px). |
+| w | Width (px), default 420. |
+| h | Height (px), default 0.8 `w`. |
+| roses | How many roses it bears, 0 to 6, default 4. |
+| rose_r | Their radius (px), default 0.075 `w`. |
+| tint, color | The roses' colour, as in `rose`. |
+| sway | -1 to 1, the top moves to the side, default 0. |
+| seed | Default 3. |
+| leaf_color | Palette token, default a grey green. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:bush", "x": 960, "y": 980, "w": 700, "roses": 4, "sway": 0}
+```
+
+Tweens: Wind: `sway` 0→0.7 `there_and_back`.
+
+## mind:head
+
+Dana's head, large and in side view, with a window that opens on what is inside.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the head (px). |
+| h | Chin to crown (px), default 620; hair and bun reach 0.2 `h` higher, the neck 0.25 `h` lower. |
+| facing | `right` (default) or `left`. |
+| open | 0-1, the window opens, default 0 (a closed head). |
+| light | 0-1, light comes out of the window, default 0. |
+| light_color | Default `white`. |
+| empty | 0-1, the brain fades until nothing is inside, default 0. |
+| patches | Activity, a list of `[u, v, r, level]`: place as shares of the brain's width and height (0, 0 is upper back; 1, 1 lower front), radius as a share of its width, brightness 0-1. Default none. |
+| patch_color | One palette token for all patches, or a list, one per patch; default `blue` (shown bright). |
+| cell | `[u, v]`, one cell picked out; default none. |
+| cell_level | 0-1, how strongly it fires, default 1. |
+| cell_r | Its radius as a share of the brain's width, default 0.035. |
+| cell_color | Default `blue`. |
+| rooms | 0-1, empty rooms instead of a brain, default 0. |
+| room_count | 2 to 8, default 6. |
+| search | 0 to `room_count`, the light goes from room to room and stays in the last; default 0. |
+| gaze, wince | The face, as in `dana`. |
+| color, brain_color | Default `grey_light` and `blue`. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:head", "x": 960, "y": 560, "h": 700, "open": 0, "light": 0, "empty": 0, "patches": [[0.45, 0.3, 0.13, 0]], "patch_color": "blue"}
+```
+
+Tweens: Open: `open` 0→1, with `light` 0→1. A patch fires: tween the whole list, `patches` [[0.45, 0.3, 0.13, 0]]→[[0.45, 0.3, 0.13, 1]] (same length). Search: `open` 1, `rooms` 1, `search` 0→6 `ease: linear`; the last room stays lit and empty. One cell: `cell` [0.3, 0.4], tween `cell_level` 0→1.
+
+## mind:octopus
+
+An octopus with eight curling arms and its nervous system, which lies mostly in the arms.
+
+| field | meaning |
+|---|---|
+| x, y | The point between its eyes (px). |
+| h | Its height (px), default 640; it is about 1.3 `h` wide. |
+| facing | `right` (default; the arm that reaches is on the right) or `left`. |
+| curl | 0-1, how tightly the arm tips curl, default 0.6. |
+| wave | Phase of a slow drift of the arms, whole numbers look the same; default 0. |
+| target | `[x, y]` the reaching arm's tip goes to (px). |
+| reach | 0-1, that arm stretches to the target, default 0. |
+| withdraw | 0-1, it curls up and away, default 0. |
+| prick | 0-1, red flash at that arm's tip, default 0. |
+| nerves | 0-1, the nervous system shows through the skin, default 0. |
+| active | 0-1, activity runs from that arm's tip to the brain (0.45) and out into every arm; default 0. |
+| color, nerve_color | Default `grey_light` and `blue`. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:octopus", "x": 960, "y": 600, "h": 800, "nerves": 0, "active": 0, "reach": 0, "withdraw": 0, "prick": 0, "target": [1500, 480]}
+```
+
+Tweens: Touch: `reach` 0→1, `prick` 0→1, then `withdraw` 0→1 with `prick` 1→0. Look inside: `nerves` 0→1, then `active` 0→1 `ease: linear`. The reaching arm covers about 0.8 h from the eyes.
+
+## mind:speech
+
+A small "ow" in a bubble whose pointer aims at the speaker; the same for Dana and the machine.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the bubble (px). |
+| to | `[x, y]` the pointer aims at (px); default below left. |
+| size | Text size (px), default 44. |
+| say | 0-1, the bubble grows out of its pointer, default 1. |
+| text | Default `ow`. |
+| color | Palette token of the outline and the word, default `white`. |
+| opacity | 0-1, default 1. |
+
+```json
+{"type": "component", "name": "mind:speech", "x": 520, "y": 200, "to": [650, 280], "size": 60, "say": 0}
+```
+
+Tweens: `say` 0→1 in 0.4 s.
+
+## mind:glow
+
+A soft light without an edge: the mind as a separate thing, when a view says it is one.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| r | Radius (px), default 90. |
+| level | 0-1, brightness, default 1. |
+| color | Palette token, default `yellow`. |
+
+```json
+{"type": "component", "name": "mind:glow", "x": 700, "y": 250, "r": 110, "level": 0}
+```
+
+Tweens: `level` 0→1; move it with `x`, `y`.
+
+## Places to attach things to
+
+`library_module("mind").points(spec, kit)` with the object's own entry (its `name` included) and `kit = Kit(load_style("3b1b"))`:
+
+`dana`: head, eye, mouth, crown, chest, shoulder, elbow, hand, fingertip, feet.
+`machine`: head, lamp, shoulder, elbow, hand, fingertip, feet.
+`rose`: center, thorn, thorns (list), root. `bush`: roses (list), top, root.
+`head`: center, brain, eye, crown, patches (list), cell. `octopus`: head, brain, tip, tips (list).
+`garden`: `dana`, `machine`, `rose`, `glow`: one dict of the above for each.
+
+# devices: the things the arguments are made of
+
+`library/devices.py`. Pixels, y down, palette tokens.
+
+- Write out every field you will tween with its start value (`tween` needs one). 0-1 fields are clipped. Lists tween element by element.
+- Phases (`phase`, `flow`, `roll`, `walk`, `forward`, `backward`) want `ease: linear`.
+- Except for `mill` (`scale`) and tweens of positions or sizes, the object's box stays the same during a tween: it includes the room the motion needs.
+- `library_module("devices").points(spec)` takes the layout entry (with `name`) and returns canvas points for labels and arrows, at the entry's current field values.
+- Colours: physical blue and grey, computation teal, replies green, what a gauge says gold, a network's error pink (red belongs to the rose and to pain).
+
+
+## devices:tape
+
+A Turing machine: a paper strip in squares, and a head that slides over it, reads and writes.
+
+| field | meaning |
+|---|---|
+| y | Centre line of the strip (px). |
+| symbols | What the squares hold from square 0 on, a string or list; ``_`` or a space is a blank square. |
+| x0, x1 | Ends of the strip (px), default 160 and 1760. Beyond the frame (-100, 2020) it runs off the picture; tween ``x1`` to unroll it. |
+| cell | Size of a square (px), default 110. |
+| origin | Canvas x of square 0, default such that the symbols are centred. |
+| scroll | Squares the strip has slid to the left, continuous, default 0. |
+| head | Square under the head, continuous, default 0. |
+| show_head | 0-1, default 1. |
+| writes | ``[square, symbol]`` pairs in the order they are written, default none. |
+| written | How many of them are done, continuous, default 0; during each one the pencil dips. |
+| states | Names of the state lamps on the head, default none. |
+| lit | One 0-1 level per lamp, default the first lamp on. |
+| fade | 0-1, the ends of the strip fade out, default 0. |
+| color | The strip and its symbols, default ``teal``. |
+| head_color | Default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:tape", "y": 600, "symbols": "1011", "x0": -100, "x1": 2020, "head": 3, "writes": [[3, "0"], [2, "0"], [1, "1"]], "written": 0, "states": ["A", "B"], "lit": [1, 0]}
+```
+Points: ``cells`` (centres of the written cells), ``head``, ``lamps``, ``left``, ``right``.
+
+Tween: Write one symbol: `written` 0→1 (about 0.8 s), then move: `head` 3→2. Step by step, never both in one tween, or the pencil writes between squares. Change state: `lit` [1,0]→[0,1]. Unroll: `x1` 200→2020. Universal/endless tape: `scroll` with `ease: linear`.
+
+## devices:state_graph
+
+States as circles and transitions as arrows, with a token that walks along them; also a web of mental states.
+
+| field | meaning |
+|---|---|
+| nodes | ``[x, y]`` centres (px); tween the whole list to rearrange the web. |
+| edges | ``[from, to]`` or ``[from, to, bend]`` with node indices. ``bend`` bows the arrow to its left, as a share of its length (0.15 is gentle); for a loop ``[i, i, degrees]`` it turns the loop clockwise from straight up. |
+| r | Radius, one number or one per node, default 60. |
+| labels | Short text per node, default none. |
+| colors | Token per node, default ``color`` for all. |
+| color | Default ``teal`` (use ``yellow`` for mental states). |
+| path | Node indices the token visits, default none. |
+| travel | Steps taken along ``path``, continuous, default 0; the node it stands on lights up. |
+| lit | One 0-1 level per node, added to the token's light, default none. |
+| accept | Indices drawn with a double ring, default none. |
+| grow | 0-1, nodes and then their arrows appear in order, default 1. |
+| arrows | false draws plain links, default true. |
+| stroke | Line width (px), default 5. |
+
+```json
+{"type": "component", "name": "devices:state_graph", "nodes": [[500, 540], [960, 300], [1420, 540]], "edges": [[0, 1, 0.12], [1, 1, 0], [1, 2, 0.12], [2, 0, 0.2]], "r": 80, "labels": ["A", "B", "C"], "path": [0, 1, 1, 2], "travel": 0}
+```
+Points: ``nodes`` (centres), ``edges`` (midpoints) and ``token``.
+
+Tween: `travel` 0→1→2, one whole number per step. Build up: `grow` 0→1. Web to machine table: tween `nodes` (same count) and `r`; change `color` with `recolor` or a second object. Every pair in `path` needs an edge.
+
+## devices:network
+
+A layered neural network: brightness is activation, line strength is weight. It really computes its activations.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w, h | Size (px), default 1200 by 700. |
+| layers | Nodes per layer, default ``[4, 6, 6, 3]``. |
+| r | Node radius (px), default fitted. |
+| input | Input activations 0-1, default seeded. |
+| activations | One list per layer, instead of the computed ones. |
+| weights, weights2 | Matrices ``[from][to]`` in -1 to 1 per gap, before and after learning; default seeded. |
+| learn | 0-1, the weights move from the first set to the second and the activations follow, default 0. |
+| forward | 0-1, a pulse runs from the input to the output and lights the nodes; default 1 (all lit). |
+| backward | 0-1, an error runs from the output back; nothing shows at 0 and 1, default 0. |
+| numbers | 0-1, the activations as numbers in the nodes, default 0. |
+| lines | 0-1, opacity of the connections, default 1. |
+| seed | Default 1. |
+| color | Nodes and positive weights, default ``teal``. |
+| negative_color | Negative weights, default ``grey``. |
+| error_color | Default ``pink``. |
+
+```json
+{"type": "component", "name": "devices:network", "x": 960, "y": 540, "layers": [4, 6, 6, 3], "forward": 0, "backward": 0, "learn": 0}
+```
+Points: ``layers``: the node centres, layer by layer.
+
+Tween: One learning step: `forward` 0→1 (2 s, linear), `backward` 0→1 (2 s, linear), then `learn` 0→0.3; for the next step set `forward` and `backward` back to 0 with a `change`. Bare numbers: `numbers` 0→1 and `lines` 1→0.2.
+
+## devices:logic_box
+
+A plain closed box with two wires in and one out. Each wire carries a level, shown by its light and by a small meter.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the box (px). |
+| w | Width from wire end to wire end (px), default 1000; the drawing is 0.44 w tall. |
+| in1, in2 | Levels 0-1 of the upper and lower input, default 0. |
+| out | Level 0-1 of the output, default worked out by ``kind``. |
+| kind | ``and`` (default), ``or`` or ``three`` (low, medium, high: the mean of the inputs). |
+| meters | 0-1, the level meters on the wires, default 1. |
+| cut | 0-1, height of a dashed cut line on every meter, default none. |
+| color | The levels, default ``teal``. |
+| box_color | Default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:logic_box", "x": 960, "y": 540, "w": 1000, "in1": 0, "in2": 0, "kind": "and"}
+```
+Points: ``in1``, ``in2``, ``out`` (wire ends), ``box``.
+
+Tween: `in1` 0→1: the output follows by itself. Three-level device: `kind: three`; show the two readings with `cut` 0.75 (AND) →0.25 (OR). Keep `kind` fixed: the box never changes, only the table's words do.
+
+## devices:logic_table
+
+The behaviour of a ``logic_box`` as a small table, whose entries can be renamed in place.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 520. |
+| row_h | Row height (px), default 0.15 w. |
+| rows | Lists of short texts, the output last, e.g. ``[["LOW", "LOW", "LOW"], ...]``. |
+| rows2 | The same table in other words; ``relabel`` turns the first into the second. |
+| relabel | 0-1, default 0. |
+| head | Column titles, default ``["in", "in", "out"]``. |
+| row | Index of the lit row, continuous, default none. |
+| shown | Rows shown so far, continuous, default all. |
+| color | The output column, default ``teal``. |
+
+```json
+{"type": "component", "name": "devices:logic_table", "x": 1450, "y": 540, "rows": [["LOW", "LOW", "LOW"], ["LOW", "HIGH", "LOW"], ["HIGH", "LOW", "LOW"], ["HIGH", "HIGH", "HIGH"]], "rows2": [["1", "1", "1"], ["1", "0", "1"], ["0", "1", "1"], ["0", "0", "0"]], "relabel": 0, "row": 0}
+```
+Points: ``rows``: centres of the body rows, and ``columns``: centres of the head cells.
+
+Tween: AND becomes OR: `relabel` 0→1. Walk through: `row` 0→3 in whole steps. For the numbers of AND use rows 0/1 and rows2 1/0.
+
+## devices:governor
+
+Watt's centrifugal governor: a spindle with two swinging balls, a collar, a lever, and the throttle valve in the steam pipe. The linkage is a true mechanism: as the balls rise the collar rises, the lever tips and the valve closes.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the spindle (px). |
+| h | Height (px), default 900; the drawing reaches 0.38 h to the left and 0.74 h to the right. |
+| lift | 0-1, how far the balls have swung out and up, default 0.3. |
+| phase | Turns of the spindle, default 0; tween it with ``ease: linear``. |
+| valve | 0-1, how open the throttle is, default ``1 - lift``. Give it only to break the coupling. |
+| steam | Flow of the steam, default ``phase``; behind the valve it thins out as the valve closes. |
+| belt_to | ``[x, y, r]`` (px) of a pulley on the engine that drives the governor by a belt, default none. |
+| pipe_to | ``[x, y]`` (px) where the steam pipe ends, below the drawing, default a short stub. |
+| color | Balls and linkage, default ``blue``. |
+| metal | Spindle, pipe and frame, default ``grey_light``. |
+| steam_color | Default ``white``. |
+
+```json
+{"type": "component", "name": "devices:governor", "x": 800, "y": 540, "h": 900, "lift": 0.3, "phase": 0}
+```
+Points: ``balls`` (left, right at phase 0), ``collar``, ``valve``, ``pulley``, ``steam_in``, ``steam_out``, ``top``.
+
+Tween: Spin: `phase` 0→6, `ease: linear`. Speed up: `phase` and `lift` 0.2→0.8 in the same tween; collar, lever, valve and steam follow.
+
+## devices:flywheel_engine
+
+A steam engine: a piston drives a crank and a heavy flywheel.
+
+| field | meaning |
+|---|---|
+| x, y | Height of the shaft, middle of the drawing (px). |
+| w | Width (px), default 1000; the drawing is 0.62 w tall. |
+| phase | Turns of the wheel, default 0; tween it with ``ease: linear``. |
+| load | 0-1, a brake block is pressed on the rim, default 0. |
+| color | Wheel and moving parts, default ``blue``. |
+| metal | Frame and cylinder, default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:flywheel_engine", "x": 960, "y": 540, "w": 1300, "phase": 0, "load": 0}
+```
+Points: ``hub``, ``pulley`` (``[x, y, r]``, for ``belt_to``), ``steam_in`` (for ``pipe_to``), ``piston``, ``rim``.
+
+Tween: `phase` 0→3 linear. Load jumps: `load` 0→1. To couple it by hand: `belt_to` = `points(engine)['pulley']`, `pipe_to` = `points(engine)['steam_in']`; or use `governed_engine`.
+
+## devices:governed_engine
+
+The governor coupled to its engine: wheel, belt, balls, lever, valve and steam pipe in one closed loop.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 1300; the drawing is 0.77 w tall. |
+| phase | Turns of the flywheel, default 0; the governor turns 1.5 times as fast. |
+| lift | 0-1, how far the balls are out, default 0.3; the valve follows. |
+| valve | 0-1, only to break the coupling, default ``1 - lift``. |
+| load | 0-1, a brake on the wheel, default none. |
+| color, metal | As in ``governor``. |
+
+```json
+{"type": "component", "name": "devices:governed_engine", "x": 960, "y": 540, "w": 1300, "phase": 0, "lift": 0.4, "load": 0}
+```
+Points: The points of the ``governor`` and the ``flywheel_engine`` together.
+
+Tween: The load jumps: `load` 0→1 with little `phase`; then `lift` 0.4→0.15 (the valve opens); then `phase` faster and `lift`→0.4. Always `ease: linear` for `phase`; keep turns per second equal between neighbouring tweens.
+
+## devices:mill
+
+Leibniz's mill: a machine cut open, all wheels, levers and pistons, that grows from the size of a head to a building.
+
+| field | meaning |
+|---|---|
+| x, y | Middle of the floor (px). |
+| w | Full width (px), default 1560; the drawing is 0.57 w tall. |
+| w0 | Width at ``scale`` 0, default 150. |
+| scale | 0-1, from head size to building size, default 1. |
+| phase | Turns of the great wheel, default 0; 1 is a full cycle and looks like 0. |
+| case | 0-1, the walls and the doorway, default 1. |
+| color | The works, default ``blue``. |
+| case_color | Default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:mill", "x": 960, "y": 980, "w": 1560, "scale": 0, "phase": 0}
+```
+Points: ``door`` (foot of the doorway), ``inside`` (floor, middle), ``wheel`` (hub), ``top``.
+
+Tween: Grow: `scale` 0→1 (3-5 s) with `phase` 0→1. Someone walks in at `points(spec)['door']`, foot on the floor line. At `scale` 0 it is 150 px wide; raise `w0` for a bigger start.
+
+## devices:mary_room
+
+Mary's black, white and grey room: desk, monitor, books, and a door that opens on a world in colour.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 1500; the drawing is 0.56 w tall. |
+| open | 0-1, the door swings outwards and light falls in, default 0. |
+| screen | 0-1, brightness of the monitor, default 1. |
+| sky, hill, sun | Colours outside, default ``blue``, ``green``, ``yellow``. |
+| flower | The colour of the flowers outside, default ``red``. |
+
+```json
+{"type": "component", "name": "devices:mary_room", "x": 960, "y": 540, "w": 1500, "open": 0}
+```
+Points: ``stand`` (floor, middle), ``door`` (foot of the doorway), ``outside`` (in the doorway), ``monitor``, ``desk``, ``lamp``.
+
+Tween: `open` 0→1 in 2-3 s. Mary stands at `points(spec)['stand']`; walk her to `door`. `screen` 1→0 turns the monitor off. All colour comes from outside; keep Mary grey while the door is shut.
+
+## devices:answer_tree
+
+Blockhead's tree: everything the examiner might say, and under each line the one reply stored for it. Grey cards are the examiner's lines, green cards the stored replies.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w, h | Size (px), default 1700 by 900. |
+| branches | How many lines the examiner might say at each level, default ``[3, 3, 3]``; at most about 60 in all. |
+| grow | Levels grown so far, continuous, default all. |
+| path | Which branch is taken at each level (0 is the left one), default none. |
+| walk | Levels of ``path`` lit so far, continuous, default all. |
+| rest | 0-1, opacity of everything off the path, default 1. |
+| stubs | 0-1, short lines below the last level that say it goes on, default 1. |
+| color | Replies and the lit path, default ``green``. |
+| line_color | The examiner's lines, default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:answer_tree", "x": 960, "y": 540, "grow": 0, "path": [1, 0, 2], "walk": 0, "rest": 1}
+```
+Points: ``root``, and ``lines`` and ``replies``: the centres, level by level.
+
+Tween: `grow` 0→1→2→3 level by level; then `walk` 0→3 with `rest` 1→0.35.
+
+## devices:drawers
+
+A huge wall of drawers, one of which slides out and gives up a card.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w, h | Size (px), default 1920 by 1080, a full frame. |
+| cols, rows | Default 16 and 11. |
+| pick | ``[column, row]`` of the drawer that opens, default the middle one. |
+| open | 0-1, it slides towards us, default 0. |
+| card | 0-1, a card rises out of it (needs ``open``), default 0. |
+| ladder | Position 0-1 of the ladder along the wall, default none. |
+| dark | 0-1, the wall sinks into shadow towards its edges, default 0.7. |
+| color | The wall, default ``grey_light``. |
+| card_color | Default ``green``. |
+
+```json
+{"type": "component", "name": "devices:drawers", "x": 960, "y": 540, "pick": [9, 5], "open": 0, "card": 0, "ladder": 0.7}
+```
+Points: ``pick`` (centre of the chosen drawer) and ``card`` (where its card ends up).
+
+Tween: `ladder` 0.1→0.6 to roll it; `open` 0→1, then `card` 0→1. Zoom by tweening `w`, `h` or with fewer `cols`, `rows`.
+
+## devices:frog
+
+A sitting frog that shoots out its tongue at a small dark dot.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the frog (px). |
+| w | Its length (px), default 700; it is 0.65 w tall. The dot and the tongue reach outside it. |
+| dot | ``[x, y]`` of the dot (px), default up and to the right of the mouth; tween it to let it move. The eye follows it. |
+| dot_r | Radius (px), default 0.016 w. |
+| show_dot | 0-1, default 1. |
+| fly | 0-1, wings and legs turn the dot into a fly, default 0. |
+| strike | 0-1: the tongue hits the dot at 0.45, brings it back, and the mouth is shut again at 1; default 0. |
+| color | Default ``green``. |
+| tongue_color | Default ``pink``. |
+
+```json
+{"type": "component", "name": "devices:frog", "x": 700, "y": 640, "w": 700, "dot": [1500, 300], "strike": 0}
+```
+Points: ``mouth``, ``eye``, ``feet`` (ground under the frog) and ``dot``.
+
+Tween: Move `dot` first (the eye follows), then `strike` 0→1 in 0.5-0.8 s, `ease: linear`. Fly or pellet: `fly` 1 or 0. Dot and strike in separate tweens.
+
+## devices:gauge
+
+A fuel gauge whose needle can stick, so that it says something false.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 600; it is 0.64 w tall. |
+| level | 0-1, the fuel in the tank, default 0.7. |
+| stuck | 0-1, how far the needle has gone from ``level`` to ``stuck_at``, default 0. At 1 it ignores the level. |
+| stuck_at | The reading it sticks at, default 0. |
+| letters | 0-1, E, F and the little pump, default 1. |
+| needle_color | Default ``gold``, what the gauge says. |
+| color | Default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:gauge", "x": 500, "y": 540, "w": 600, "level": 0.9, "stuck": 0, "stuck_at": 0.9}
+```
+Points: ``hub``, ``needle`` (tip), ``empty``, ``full``.
+
+Tween: True reading: `level` 0.9→0.1 on gauge and `tank` together. Stuck: set `stuck` 1, `stuck_at` 0.9 and tween `level` →0.1: only the tank changes. Unstick: `stuck` 1→0.
+
+## devices:tank
+
+The fuel tank behind the gauge, cut open: the level really is what it is, and a float rides on it.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 600; it is 0.55 w tall. |
+| level | 0-1, default 0.7. |
+| color | Tank, default ``grey_light``. |
+| fuel_color | Default ``blue``. |
+
+```json
+{"type": "component", "name": "devices:tank", "x": 1350, "y": 540, "w": 600, "level": 0.9}
+```
+Points: ``surface``, ``float`` and ``pipe`` (top, where a wire to the gauge starts).
+
+Tween: Tween with the gauge's `level`.
+
+## devices:barometer
+
+A wall barometer, a natural sign of the storm: the needle falls with the pressure.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the dial (px). |
+| w | Width (px), default 520; the ring for hanging adds 0.1 w on top. |
+| pressure | 0-1, storm to fair weather, default 0.7. |
+| color | Case, default ``grey_light``. |
+| needle_color | Default ``blue``. |
+
+```json
+{"type": "component", "name": "devices:barometer", "x": 960, "y": 540, "w": 520, "pressure": 0.8}
+```
+Points: ``hub``, ``needle`` (tip), ``storm`` and ``fair`` (ends of the scale).
+
+Tween: `pressure` 0.8→0.1: the storm is coming.
+
+## devices:footprints
+
+A trail of footprints, a natural sign that somebody walked there.
+
+| field | meaning |
+|---|---|
+| points | The way walked, two or more ``[x, y]`` (px). |
+| count | Number of prints, default 9. |
+| size | Length of a print (px), default 90. |
+| walk | 0-1, the prints appear one after another, default 1. |
+| kind | ``shoe`` (default), ``bare`` or ``dino``. |
+| flat | Height of a print on screen as a share of its length, default 1 (seen from above); 0.45 lies on a floor. |
+| color | Default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:footprints", "points": [[200, 900], [700, 600], [1200, 650], [1750, 250]], "walk": 0}
+```
+Points: ``prints``: the centre of every print, in walking order.
+
+Tween: `walk` 0→1, linear. Fake dinosaur feet: `kind: dino`, `size` 180.
+
+## devices:cash_register
+
+An old cash register: keys, a display that shows the sum, and a drawer that slides out.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 700; it is 0.86 w tall and the open drawer adds 0.13 w. |
+| total | The number on the display; tween it to let it run. Default none. |
+| decimals | Digits after the point, default 2. |
+| display | A text instead of ``total``. |
+| press | Row and column of a key and how deep it is down, ``[row, column, 0-1]``, default none; 4 rows of 6 keys. |
+| open | 0-1, the drawer slides out, default 0. |
+| color | Default ``grey_light``. |
+| display_color | Default ``teal``. |
+
+```json
+{"type": "component", "name": "devices:cash_register", "x": 960, "y": 540, "w": 700, "total": 0, "open": 0, "press": [1, 2, 0]}
+```
+Points: ``display``, ``drawer`` (its front now), ``keys`` (middle of the keyboard).
+
+Tween: `total` 0→12.5; key: `press` [1,2,0]→[1,2,1] `there_and_back`; `open` 0→1. For decimal against binary use `display` with a text and `change`.
+
+## devices:mousetrap
+
+A mousetrap: board, spring, bar, catch and a piece of cheese; the bar snaps over.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w | Width (px), default 700; it is 0.6 w tall. |
+| snap | 0-1, 0 is set and 1 has gone off, default 0; tween it in about 0.3 s. |
+| cheese | 0-1, default 1. |
+| cheese_color | Default ``gold``. |
+| color | The board, default ``grey``. |
+| metal | Wire and spring, default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:mousetrap", "x": 960, "y": 540, "w": 700, "snap": 0}
+```
+Points: ``cheese``, ``bar`` (middle of the moving bar), ``spring``.
+
+Tween: `snap` 0→1 in 0.3 s, `ease: linear` (it already accelerates).
+
+## devices:coins_and_cards
+
+Money in four bodies: a coin, a banknote, a cheque and a bank card.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| kind | ``all`` (default, side by side), ``coin``, ``note``, ``cheque`` or ``card``. |
+| w | Width (px), default 1500 for all, 360 for one. |
+| spread | 0-1, all four from one pile to a row, default 1. |
+| turn | The coin turns about its upright axis, in turns, default 0. |
+| color | Coin and card, default ``blue``. |
+| paper | Note and cheque, default ``grey_light``. |
+
+```json
+{"type": "component", "name": "devices:coins_and_cards", "x": 960, "y": 540, "spread": 0}
+```
+Points: Centres of the pieces drawn, by kind.
+
+Tween: `spread` 0→1. One piece: `kind: coin`, `w: 300`; flip the coin with `turn` 0→1.
+
+## devices:hourglass
+
+An hourglass with running sand that can be turned over.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| h | Height (px), default 700; it is 0.58 h wide. |
+| flow | 0-1, share of the sand that has run down, default 0.3; ``ease: linear``. |
+| phase | Movement of the grains in the stream, default ``40 flow``. Tween it alone for an hourglass that never ends. |
+| turn | 0-1, half a turn over; 1 with ``flow`` 1 is the same picture as 0 with ``flow`` 0. Default 0. |
+| color | Frame, default ``grey_light``. |
+| sand | Default ``teal``. |
+
+```json
+{"type": "component", "name": "devices:hourglass", "x": 960, "y": 540, "h": 700, "flow": 0, "turn": 0}
+```
+Points: ``neck``, ``top`` and ``bottom`` (the plates).
+
+Tween: Run: `flow` 0→1 linear. Turn over: at `flow` 1, `turn` 0→1 (1 s), then `change` to `flow` 0, `turn` 0 (the same picture). Never-ending: tween `phase` only, at a fixed `flow`.
+
+## devices:campus
+
+A few college buildings: library, clock tower, lecture hall and laboratory. No building is the university.
+
+| field | meaning |
+|---|---|
+| x, y | Middle of the ground line (px). |
+| w | Width (px), default 1600; it is 0.36 w tall, nearly all of it above y. |
+| lit | 0-1 per building (library, tower, hall, lab): its windows light up, default all 0. |
+| shown | 0-1 per building, default all 1. |
+| color | Stone, default ``grey_light``. |
+| light | Lit windows, default ``white``. |
+
+```json
+{"type": "component", "name": "devices:campus", "x": 960, "y": 850, "w": 1600, "lit": [0, 0, 0, 0]}
+```
+Points: ``library``, ``tower``, ``hall``, ``lab``: a place just above each roof; ``gate``: the ground in the middle.
+
+Tween: Visit one after another: `lit` [1,0,0,0]→[0,1,0,0]→... Reveal: `shown`.
+
+## devices:gloves
+
+A left-hand glove and a right-hand glove; brought together they are a pair, and nothing is added.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| h | Height (px), default 600. |
+| pair | 0-1, they move side by side, default 0; the width goes from 1.95 h to 1.45 h. |
+| left, right | 0-1, opacity of each, default 1. |
+| lit | 0-1, light around both, default 0. |
+| color | Default ``blue``. |
+
+```json
+{"type": "component", "name": "devices:gloves", "x": 960, "y": 540, "h": 600, "pair": 0, "lit": 0}
+```
+Points: ``left``, ``right`` (palms) and ``middle``.
+
+Tween: `pair` 0→1, then `lit` 0→1. Show one alone: `right` 0.
+
+## devices:levels
+
+Three translucent sheets, one above the other, to put things on: what and why, how, and in what. Place objects at ``points(spec)["sheets"]``, with a larger ``z``; flatten them to about a third of their height to let them lie.
+
+| field | meaning |
+|---|---|
+| x, y | Centre of the middle sheet (px). |
+| w, h | Size of the whole stack (px), default 1100 by 780. |
+| depth | Height of one sheet on screen (px), default 0.24 w. |
+| spread | 0-1, from a pile to apart, default 1. |
+| lit | 0-1 per sheet, top first, default all 0. |
+| shown | 0-1 per sheet, default all 1; a sheet drops into place from above. |
+| threads | 0-1, faint lines that join the corners, default 1. |
+| colors | Default ``["white", "teal", "blue"]``: the task, the computation, the matter. |
+
+```json
+{"type": "component", "name": "devices:levels", "x": 960, "y": 540, "shown": [0, 0, 0], "spread": 1, "lit": [0, 0, 0]}
+```
+Points: ``sheets``: centres, top one first; ``left`` and ``right``: middles of the edges, for labels; ``corners`` of each sheet.
+
+Tween: Drop in one at a time: `shown` [1,0,0]→[1,1,0]→[1,1,1]. Pick one: `lit`. Put things at `points(spec)['sheets']`.
+
+## devices:attractor
+
+Dynamics that come to rest: a ball rolling into a valley, or a state circling into its rest point.
+
+| field | meaning |
+|---|---|
+| x, y | Centre (px). |
+| w, h | Size (px), default 1300 by 560. |
+| kind | ``landscape`` (default) or ``phase``, a phase portrait with flow arrows (square, side ``min(w, h)``). |
+| roll | 0-1, from the start to rest, default 0; ``ease: linear``, 3-6 s, for the true motion. |
+| start | Where it is let go: 0-1 along the landscape, default 0.4; ``[x, y]`` in -1 to 1 for ``phase``. |
+| wells | ``[place 0-1, depth 0-1]`` of each valley, default three. |
+| trail | 0-1, the path travelled so far, default 1. |
+| color | Default ``blue``. |
+| ball_color | Default ``white``. |
+
+```json
+{"type": "component", "name": "devices:attractor", "x": 960, "y": 560, "roll": 0, "start": 0.4}
+```
+Points: ``ball`` (its centre now), and ``wells`` (bottoms) for a landscape or ``rest`` for a phase portrait.
+
+Tween: `roll` 0→1, `ease: linear`, 3-5 s. Another start, another valley: `start` 0.36 goes left. Phase portrait: `kind: phase`, `h: 900`, `start: [-0.85, 0.6]`.

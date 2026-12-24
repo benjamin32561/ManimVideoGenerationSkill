@@ -19,7 +19,7 @@ Actions, by name:
     recolor   objects take a palette colour
     dim       objects drop to ``opacity`` × their own opacity; a dim never brightens
     restore   dimmed objects return to their own opacity
-    flash     a soft highlight rises and falls behind objects
+    flash     a soft light rises and falls behind objects: a pill behind words, a halo along a drawing
     copy_to   a copy of ``source`` flies into ``target``: glyph by glyph when the content
               matches, as a cross-fade when it does not (unlike glyphs never morph)
     morph     ``source`` turns into ``target`` in place, matching parts move
@@ -537,29 +537,69 @@ class Director:
         return anims
 
     def do_flash(self, a: dict, span: float, limit: float) -> list[m.Animation]:
-        """``flash``: a rounded highlight behind each target rises to the style's peak and fades.
+        """``flash``: a soft light behind each target rises to the style's peak and fades.
+
+        Words get a rounded highlight; a drawing gets a halo along its own outline.
 
         Args:
             a: The action (``targets``, ``color``).
             span: Phrase length (s).
-            limit: Seconds available (the highlight runs across them, up to the phrase).
+            limit: Seconds available (the light runs across them, up to the phrase).
 
         Returns:
-            One there-and-back animation per highlight.
+            One there-and-back animation per light.
         """
         rt = min(max(span, self.motion.write[0]), limit)
-        pad = self.kit.units(self.motion.flash_pad_px)
         anims = []
-        for mob in self.leaves(a["targets"]):
-            glow = m.RoundedRectangle(width=mob.width + 2 * pad, height=mob.height + 2 * pad,
-                                      corner_radius=pad, fill_color=self.kit.color(a["color"]),
-                                      fill_opacity=0.0, stroke_width=0).move_to(mob.get_center())
+        for leaf in self.layout.leaves(a["targets"]):
+            mob, color = self.reg[leaf], self.kit.color(a["color"])
+            words = self.layout.objects.get(leaf, {}).get("type") in (None, "text", "math")
+            glow = self.pill(mob, color) if words else self.halo(mob, color)
             glow.set_z_index(mob.z_index - 1)
             self.scene.add(glow)
             self.flashes.append(glow)
-            anims.append(glow.animate(run_time=rt, rate_func=m.there_and_back)
-                         .set_fill(opacity=self.motion.flash_peak))
+            rise = glow.animate(run_time=rt, rate_func=m.there_and_back)
+            peak = self.motion.flash_peak
+            anims.append(rise.set_fill(opacity=peak) if words else rise.set_stroke(opacity=peak))
         return anims
+
+    def pill(self, mob: m.Mobject, color: str) -> m.Mobject:
+        """The unlit highlight behind words: a rounded box around them.
+
+        Args:
+            mob: The words.
+            color: Hex colour of the light.
+
+        Returns:
+            The box, at zero opacity.
+        """
+        pad = self.kit.units(self.motion.flash_pad_px)
+        return m.RoundedRectangle(width=mob.width + 2 * pad, height=mob.height + 2 * pad,
+                                  corner_radius=pad, fill_color=color, fill_opacity=0.0,
+                                  stroke_width=0).move_to(mob.get_center())
+
+    def halo(self, mob: m.Mobject, color: str) -> m.Mobject:
+        """The unlit halo behind a drawing: its visible outlines, twice, in wide strokes.
+
+        Args:
+            mob: The drawing.
+            color: Hex colour of the light.
+
+        Returns:
+            The strokes, at zero opacity.
+        """
+        seen = [part for part in mob.family_members_with_points()
+                if part.get_fill_opacity() > 0 or (part.get_stroke_opacity() > 0 and part.get_stroke_width() > 0)]
+        rings = m.VGroup()
+        for pads in (4, 2):
+            for part in seen:
+                ring = part.copy()
+                ring.submobjects = []
+                width = part.get_stroke_width() if part.get_stroke_opacity() > 0 else 0
+                ring.set_fill(opacity=0).set_stroke(
+                    color=color, width=width + self.kit.stroke(pads * self.motion.flash_pad_px), opacity=0)
+                rings.add(ring)
+        return rings
 
     def content(self, oid: str) -> str:
         """The text or TeX an object or part shows, for deciding whether glyphs match.
