@@ -134,7 +134,7 @@ output_videos/<series>/<slug>.mp4   the delivered video
 
 | Style | Voice | Look | Narrative |
 |---|---|---|---|
-| `3b1b` | conversational, 170–205 wpm | black, ManimGL colours, CMU Serif, labels next to objects | 2.5–4 turns per 10 min, effortless toy numbers, geometric/logical derivation, ends on a principle or puzzle |
+| `3b1b` | conversational, 155–205 wpm | black, ManimGL colours, CMU Serif, labels next to objects | 2.5–4 turns per 10 min, effortless toy numbers, geometric/logical derivation, ends on a principle or puzzle |
 | `welch` | measured documentary "we", 150–185 wpm | black, tan/brown/yellow, Source Sans 3 caps labels in fixed slots | 1.2–2.5 turns per 10 min, logical mechanism first + real numbers where they prove a wall or payoff (not spec dumps), no jumps, ends on open questions |
 
 ## References

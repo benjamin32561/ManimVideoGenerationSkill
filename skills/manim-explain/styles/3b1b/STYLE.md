@@ -29,7 +29,7 @@ invented it. Numbers in `style.yaml` are measured; the evidence is
 ## Voice
 
 - One conversational register throughout: no switch to a lecture voice for formulas.
-- 170–205 wpm with few long pauses (0.3–2 per minute). Long, flowing sentences (18–32 words
+- 155–205 wpm with few long pauses (0.3–4 per minute). Long, flowing sentences (18–32 words
   on average) and contractions.
 - Mostly "you", some "we" and "I".
 - Questions sit at turning points and key `"why / what if"` derivation steps (up to ~1.8/min).
